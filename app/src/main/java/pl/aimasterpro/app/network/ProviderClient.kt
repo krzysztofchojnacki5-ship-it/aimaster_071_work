@@ -719,6 +719,15 @@ class ProviderClient(
      * Model discovery is an independent operation: it must not be cancelled merely because
      * another chat scope starts, but it must remain cancellable by an explicit global teardown.
      */
+    /** Reject malformed model-catalog envelopes instead of silently presenting an empty catalog. */
+    private fun requireModelArray(json: JSONObject, field: String): JSONArray {
+        val value = json.opt(field)
+        if (value !is JSONArray) {
+            throw ProviderException(null, "Dostawca zwrócił nieprawidłową listę modeli (pole $field).", category = "INVALID_RESPONSE")
+        }
+        return value
+    }
+
     fun discoverModelDetails(
         config: ProviderConfig,
         scope: RequestScope = beginRequestScope()
@@ -733,7 +742,7 @@ class ProviderClient(
                 ProviderKind.ANTHROPIC -> {
                     val root = config.baseUrl.trimEnd('/').ifBlank { "https://api.anthropic.com/v1" }
                     val json = requestWithRetry("$root/models", "GET", config.apiKey, authHeader = "x-api-key", extraHeaders = mapOf("anthropic-version" to "2023-06-01"))
-                    val arr = json.optJSONArray("data") ?: JSONArray()
+                    val arr = requireModelArray(json, "data")
                     (0 until arr.length()).mapNotNull { i ->
                         val o = arr.optJSONObject(i) ?: return@mapNotNull null
                         val id = o.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
@@ -743,7 +752,7 @@ class ProviderClient(
                 ProviderKind.OPENAI_COMPATIBLE -> {
                     val root = config.baseUrl.trimEnd('/').removeSuffix("/chat/completions")
                     val json = requestWithRetry("$root/models", "GET", config.apiKey)
-                    val arr = json.optJSONArray("data") ?: JSONArray()
+                    val arr = requireModelArray(json, "data")
                     val isOpenRouter = root.contains("openrouter.ai", true)
                     (0 until arr.length()).mapNotNull { i ->
                         val o = arr.optJSONObject(i) ?: return@mapNotNull null
@@ -800,7 +809,7 @@ class ProviderClient(
                     val root = config.baseUrl.trimEnd('/').ifBlank { "https://generativelanguage.googleapis.com/v1beta" }
                     if (root.contains("/openai")) {
                         val json = requestWithRetry("$root/models", "GET", config.apiKey)
-                        val arr = json.optJSONArray("data") ?: JSONArray()
+                        val arr = requireModelArray(json, "data")
                         (0 until arr.length()).mapNotNull { i ->
                             val o = arr.optJSONObject(i) ?: return@mapNotNull null
                             val id = o.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
@@ -812,7 +821,7 @@ class ProviderClient(
                             "?key=${java.net.URLEncoder.encode(normalizedKey, "UTF-8")}"
                         } else ""
                         val json = requestWithRetry("$root/models$keyQuery", "GET", "")
-                        val arr = json.optJSONArray("models") ?: JSONArray()
+                        val arr = requireModelArray(json, "models")
                         (0 until arr.length()).mapNotNull { i ->
                             val o = arr.optJSONObject(i) ?: return@mapNotNull null
                             val id = o.optString("name").removePrefix("models/").takeIf { it.isNotBlank() } ?: return@mapNotNull null
