@@ -437,3 +437,19 @@ Dodano cztery testy regresyjne dla powyższych przypadków. **Testów nie urucha
 - Zmiana 4: test regresyjny sprawdza retry, konflikt zastąpienia, zachowanie pierwotnego raportu i brak duplikatów.
 - Pliki: `TaskResultArchive.kt`, `TaskResultArchiveTest.kt`, `MainActivity.kt`, niniejszy rejestr.
 - Status: IMPLEMENTACJA ZAPISANA; CI monitorowane automatycznie. Testów nie uruchamiano ręcznie. APK nie budowano ani nie weryfikowano.
+
+
+## Pakiet 49 — ścisła walidacja katalogów modeli dostawców (2026-11-29)
+
+- Baza: pakiet 48 na HEAD `e2adf3f69478810f449c65c1a3704e06191118a5`.
+- Problem: odkrywanie modeli traktowało brakujące lub błędnie typowane pola `data`/`models` jako pusty katalog. UI mogło więc zgłosić „brak modeli”, mimo że dostawca zwrócił niezgodną odpowiedź HTTP 200.
+- Cztery poprawki:
+  1. Anthropic: wymagane pole `data` musi być tablicą JSON.
+  2. OpenAI-compatible: wymagane pole `data` musi być tablicą JSON.
+  3. Gemini przez endpoint OpenAI-compatible: wymagane pole `data` musi być tablicą JSON.
+  4. Natywne Gemini: wymagane pole `models` musi być tablicą JSON.
+- Wspólny walidator zwraca stabilną kategorię `INVALID_RESPONSE`; prawidłowa, pusta tablica nadal oznacza prawidłowy pusty katalog.
+- Dodano cztery testy regresyjne dla brakującego pola, obiektu zamiast tablicy, tekstu zamiast tablicy i wartości null.
+- Pliki: `app/src/main/java/pl/aimasterpro/app/network/ProviderClient.kt`, `app/src/test/java/pl/aimasterpro/app/network/ProviderClientNetworkTest.kt`, niniejszy rejestr.
+- Status: IMPLEMENTACJA ZAPISANA / CI PENDING. Nie uruchamiano testów ręcznie ani nie budowano APK. Oczekujemy na automatyczne Unit Tests i Gradle Wrapper Validation po ostatnim commicie pakietu.
+- Nie zmieniono repozytorium, gałęzi, PR #3, base branch, `versionName=0.2`, `versionCode=3` ani workflow builda Android.
