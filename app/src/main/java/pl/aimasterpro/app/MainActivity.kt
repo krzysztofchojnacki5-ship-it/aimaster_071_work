@@ -7946,6 +7946,11 @@ class MainActivity : Activity() {
                             }.show()
                     }
                 }
+                if (task.runId > 0 && task.assignedAgentIds.isNotEmpty()) {
+                    action("🧾 AUDYT PRZEBIEGU • RUN #${task.runId}", box) {
+                        showQueueRunAudit(task.id, task.runId)
+                    }
+                }
                 if (relatedEvents.isNotBlank()) card("Historia • ${task.title}", relatedEvents)
             }
         }
@@ -7996,6 +8001,64 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("Pełny raport • $agentId")
             .setView(scroll)
+            .setPositiveButton("Zamknij", null)
+            .show()
+    }
+
+    /** Shows a copyable, exact-task/exact-run audit assembled only from durable local snapshots. */
+    private fun showQueueRunAudit(taskId: String, runId: Int) {
+        val queue = pl.aimasterpro.app.core.MasterTaskQueueStore.snapshot(this)
+        val handoffs = pl.aimasterpro.app.core.AgentHandoffStore.snapshot(this)
+        val audit = pl.aimasterpro.app.core.MasterRunAuditReport.build(queue, handoffs, taskId, runId)
+        val labels = mapOf(
+            pl.aimasterpro.app.core.MasterRunAuditReport.AgentOutcome.COMPLETED to "UKOŃCZONY",
+            pl.aimasterpro.app.core.MasterRunAuditReport.AgentOutcome.FAILED to "BŁĄD",
+            pl.aimasterpro.app.core.MasterRunAuditReport.AgentOutcome.BLOCKED to "ZABLOKOWANY",
+            pl.aimasterpro.app.core.MasterRunAuditReport.AgentOutcome.NOT_REPORTED to "BRAK WYNIKU",
+            pl.aimasterpro.app.core.MasterRunAuditReport.AgentOutcome.INVALID to "NIEPRAWIDŁOWY WYNIK"
+        )
+        val text = buildString {
+            appendLine("AIFORTECA 0.3 — AUDYT PRZEBIEGU MASTER")
+            appendLine("Zadanie: $taskId • run #$runId")
+            appendLine("Kolejka: ${audit.taskStatus ?: "NIEDOSTĘPNA"} • odczyt: ${if (audit.queueReadable) "OK" else "BŁĄD"}")
+            appendLine("Skrzynka przekazań: ${if (audit.handoffsReadable) "OK" else "NIEDOSTĘPNA"}")
+            appendLine("Agenci: ${audit.reportedAgents}/${audit.assignedAgentIds.size} • ukończone: ${audit.completedAgents} • błędne: ${audit.failedAgents} • zablokowane: ${audit.blockedAgents} • brak wyniku: ${audit.missingAgents}")
+            appendLine("Przekazania nierozstrzygnięte: ${audit.unresolvedHandoffs ?: "NIEZNANE"}")
+            appendLine("Spójność: ${if (audit.isConsistent) "POTWIERDZONA" else "NIEPOTWIERDZONA"} • zamknięcie: ${if (audit.isComplete) "TAK" else "NIE"}")
+            appendLine()
+            appendLine("WYNIKI AGENTÓW")
+            audit.agentResults.forEach { result ->
+                appendLine("• ${result.agentId}: ${labels[result.outcome]}")
+                if (result.providerId.isNotBlank() || result.model.isNotBlank()) appendLine("  Model: ${result.providerId} / ${result.model}")
+                if (result.detail.isNotBlank()) appendLine("  Szczegóły: ${pl.aimasterpro.app.core.CommunicationLogSanitizer.sanitize(result.detail)}")
+            }
+            appendLine()
+            appendLine("AKTYWNOŚĆ AGENTÓW (${audit.activity.size})")
+            audit.activity.forEach { row -> appendLine("• ${row.agentId} • ${row.operation} • ${row.status} • ${row.providerLabel} • ${row.detail}") }
+            appendLine()
+            appendLine("PRZEKAZANIA (${audit.handoffs.size})")
+            audit.handoffs.forEach { row -> appendLine("• ${row.senderAgentId} → ${row.recipientAgentId} • ${row.state}") }
+            appendLine()
+            appendLine("NIEZGODNOŚCI")
+            if (audit.issues.isEmpty()) appendLine("Brak wykrytych niezgodności.")
+            else audit.issues.forEach { appendLine("• $it") }
+        }
+        val reportView = TextView(this).apply {
+            this.text = text
+            textSize = 13f
+            setTextColor(white)
+            setTextIsSelectable(true)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        val scroll = ScrollView(this).apply { addView(reportView, ViewGroup.LayoutParams(-1, -2)) }
+        AlertDialog.Builder(this)
+            .setTitle("Audyt przebiegu • run #$runId")
+            .setView(scroll)
+            .setNeutralButton("Kopiuj raport") { _, _ ->
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("AiFORTeca — audyt przebiegu", text))
+                toast("Raport audytu skopiowany.")
+            }
             .setPositiveButton("Zamknij", null)
             .show()
     }
