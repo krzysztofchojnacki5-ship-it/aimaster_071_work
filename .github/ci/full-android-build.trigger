@@ -20,3 +20,6 @@ Package 46 compile correction: rename native Gemini response parts variable to a
 Package 47 complete: native Gemini thought-part filtering, candidate fallback, and explicit prompt/candidate content-block classification. Run consolidated full CI.
 
 Package 48 full Android CI requested after Gemini blocked-candidate and truncation handling.
+
+
+AiFORTeca 0.3 package 1: exact-run MASTER audit, integrity checks for assigned agent results, run-scoped activity trace and handoff validation, plus copyable run audit in the task center. Development branch: work/aiforteca-0.3-agent-runtime. Version: 0.3 / versionCode 4. Run full unit tests, Gradle wrapper validation, assembleDebug and assembleRelease; publish test reports, APKs and source archive. Do not mark complete until results and artifacts are inspected for the exact final commit.
