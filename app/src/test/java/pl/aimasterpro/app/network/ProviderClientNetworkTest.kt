@@ -36,6 +36,15 @@ class ProviderClientNetworkTest {
         }
     }
 
+    private fun assertInvalidModelCatalog(config: ProviderConfig) {
+        try {
+            ProviderClient().discoverModelDetails(config)
+            throw AssertionError("Expected invalid provider model catalog")
+        } catch (e: ProviderException) {
+            assertEquals("INVALID_RESPONSE", e.category)
+        }
+    }
+
     private fun assertAnthropicEstimatedUsage(usageJson: String) {
         val (server, _) = server { _, _ ->
             200 to """{"content":[{"type":"text","text":"response"}],"usage":$usageJson}"""
@@ -1069,6 +1078,48 @@ class ProviderClientNetworkTest {
                 assertEquals("RESPONSE_TRUNCATED", e.category)
                 assertTrue(e.message.orEmpty().contains("limit tokenów"))
             }
+        } finally { server.stop(0) }
+    }
+
+
+    @Test
+    fun anthropicModelDiscoveryRejectsMissingDataArray() {
+        val (server, _) = server { _, _ -> 200 to """{}""" }
+        try {
+            assertInvalidModelCatalog(ProviderConfig(
+                "anthropic-model-catalog-shape", "Anthropic model catalog shape", ProviderKind.ANTHROPIC,
+                "http://127.0.0.1:${server.address.port}/v1", "test-model", ""
+            ))
+        } finally { server.stop(0) }
+    }
+
+    @Test
+    fun openAiCompatibleModelDiscoveryRejectsNonArrayData() {
+        val (server, _) = server { _, _ -> 200 to """{"data":{}}""" }
+        try {
+            assertInvalidModelCatalog(config("http://127.0.0.1:${server.address.port}/v1"))
+        } finally { server.stop(0) }
+    }
+
+    @Test
+    fun geminiOpenAiModelDiscoveryRejectsNonArrayData() {
+        val (server, _) = server { _, _ -> 200 to """{"data":"invalid"}""" }
+        try {
+            assertInvalidModelCatalog(ProviderConfig(
+                "gemini-openai-model-catalog-shape", "Gemini OpenAI model catalog shape", ProviderKind.GEMINI,
+                "http://127.0.0.1:${server.address.port}/v1beta/openai", "test-model", ""
+            ))
+        } finally { server.stop(0) }
+    }
+
+    @Test
+    fun nativeGeminiModelDiscoveryRejectsNullModelsArray() {
+        val (server, _) = server { _, _ -> 200 to """{"models":null}""" }
+        try {
+            assertInvalidModelCatalog(ProviderConfig(
+                "gemini-native-model-catalog-shape", "Gemini native model catalog shape", ProviderKind.GEMINI,
+                "http://127.0.0.1:${server.address.port}/v1beta", "test-model", ""
+            ))
         } finally { server.stop(0) }
     }
 
