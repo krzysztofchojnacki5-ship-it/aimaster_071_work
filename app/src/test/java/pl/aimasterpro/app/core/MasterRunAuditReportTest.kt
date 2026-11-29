@@ -124,6 +124,23 @@ class MasterRunAuditReportTest {
         assertTrue(MasterRunAuditReport.Issue.HANDOFF_UNAVAILABLE in result.issues)
     }
 
+    @Test fun activityTraceIsScopedToExactTaskAndRun() {
+        val rows = listOf(
+            MasterTaskQueueStore.Event("trace-current", task.id, "agent:lead-agent", "AGENT_PROGRESS",
+                "RUNNING", "REQUESTING", "Bieżące żądanie", 25L, providerId = "groq", model = "gpt-oss", runId = 3),
+            MasterTaskQueueStore.Event("trace-old-run", task.id, "agent:lead-agent", "AGENT_PROGRESS",
+                "RUNNING", "COMPLETED", "Poprzedni przebieg", 26L, runId = 2),
+            MasterTaskQueueStore.Event("trace-other-task", "other-task-123", "agent:lead-agent", "AGENT_PROGRESS",
+                "RUNNING", "FAILED", "Inne zadanie", 27L, runId = 3)
+        )
+        val result = MasterRunAuditReport.build(queue(events = listOf(
+            event("lead-agent", "COMPLETED"), event("review-agent", "COMPLETED", at = 30L)
+        ) + rows), handoffs(), task.id, 3)
+        assertEquals(1, result.activity.size)
+        assertEquals("Bieżące żądanie", result.activity.single().detail)
+        assertEquals("groq / gpt-oss", result.activity.single().providerLabel)
+    }
+
     @Test fun handoffWithUnassignedParticipantIsAnIntegrityIssue() {
         val row = AgentHandoffStore.Handoff("handoff-004", task.id, 3, "lead-agent", "outsider-agent",
             "Niepoprawne przekazanie", AgentHandoffStore.State.PENDING, 10L, 15L)
