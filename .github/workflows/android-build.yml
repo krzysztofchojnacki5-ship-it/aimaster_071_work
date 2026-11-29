@@ -54,7 +54,7 @@ jobs:
           if-no-files-found: warn
       - name: Prepare release signing
         id: signing
-        if: github.event_name == 'push' && github.ref == 'refs/heads/work/aiforteca-0.2-master-agent-foundation'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/work/aiforteca-0.2-master-agent-foundation' || github.ref == 'refs/heads/work/aiforteca-0.3-agent-runtime')
         env:
           AIFORTECA_KEYSTORE_BASE64: ${{ secrets.AIFORTECA_KEYSTORE_BASE64 }}
           AIFORTECA_KEYSTORE_PASSWORD: ${{ secrets.AIFORTECA_KEYSTORE_PASSWORD }}
