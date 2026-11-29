@@ -437,3 +437,13 @@ Dodano cztery testy regresyjne dla powyższych przypadków. **Testów nie urucha
 - Zmiana 4: test regresyjny sprawdza retry, konflikt zastąpienia, zachowanie pierwotnego raportu i brak duplikatów.
 - Pliki: `TaskResultArchive.kt`, `TaskResultArchiveTest.kt`, `MainActivity.kt`, niniejszy rejestr.
 - Status: IMPLEMENTACJA ZAPISANA; CI monitorowane automatycznie. Testów nie uruchamiano ręcznie. APK nie budowano ani nie weryfikowano.
+
+
+## AiFORTeca 0.3 — development branch opened (2026-11-29)
+
+- Stabilna linia 0.2 pozostaje na PR #3 / `work/aiforteca-0.2-master-agent-foundation`, HEAD `e2adf3f69478810f449c65c1a3704e06191118a5`.
+- Utworzono osobną gałąź `work/aiforteca-0.3-agent-runtime` od tego dokładnego HEAD.
+- Pakiet 1 implementuje audyt dokładnego przebiegu MASTER (`taskId + runId`), kontrolę integralności wyników, izolowany ślad aktywności, walidację uczestników handoff oraz kopiowalny raport w Centrum Zadań.
+- Rozwojowa konfiguracja Androida: `versionName=0.3`, `versionCode=4`; nie jest to jeszcze deklaracja gotowości wydania.
+- Szczegóły: `docs/AIFORTECA_0.3_ROADMAP_PL.md`, `docs/AIFORTECA_0.3_PACKAGE01_RUN_AUDIT.md`.
+- Status: IMPLEMENTACJA ZAPISANA / CI PENDING. Nie rozpoczynać pakietu 2 przed sprawdzeniem pełnego CI i raportów na końcowym SHA.
