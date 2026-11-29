@@ -18,6 +18,7 @@ object MasterRunAuditReport {
         UNASSIGNED_RESULT,
         DUPLICATE_RESULT,
         INVALID_RESULT_STATUS,
+        UNASSIGNED_ACTIVITY,
         TERMINAL_TASK_MISSING_RESULTS,
         RUNNING_TASK_ALL_RESULTS_RECORDED,
         INVALID_HANDOFF_PARTICIPANT
@@ -29,6 +30,15 @@ object MasterRunAuditReport {
         val detail: String,
         val providerId: String,
         val model: String,
+        val timestamp: Long
+    )
+
+    data class ActivityLine(
+        val agentId: String,
+        val operation: String,
+        val status: String,
+        val detail: String,
+        val providerLabel: String,
         val timestamp: Long
     )
 
@@ -47,6 +57,7 @@ object MasterRunAuditReport {
         val taskTitle: String,
         val assignedAgentIds: List<String>,
         val agentResults: List<AgentResult>,
+        val activity: List<ActivityLine>,
         val handoffs: List<HandoffLine>,
         val unresolvedHandoffs: Int?,
         val issues: Set<Issue>,
@@ -76,14 +87,14 @@ object MasterRunAuditReport {
         if (queue.status != MasterTaskQueueStore.ReadStatus.AVAILABLE) {
             issues += Issue.QUEUE_UNAVAILABLE
             return Snapshot(taskId, runId, null, "", emptyList(), emptyList(), emptyList(),
-                null, issues, queueReadable = false,
+                emptyList(), null, issues, queueReadable = false,
                 handoffsReadable = handoffs.status == AgentHandoffStore.ReadStatus.AVAILABLE)
         }
         val task = queue.tasks.firstOrNull { it.id == taskId }
         if (task == null) {
             issues += Issue.TASK_NOT_FOUND
             return Snapshot(taskId, runId, null, "", emptyList(), emptyList(), emptyList(),
-                null, issues, queueReadable = true,
+                emptyList(), null, issues, queueReadable = true,
                 handoffsReadable = handoffs.status == AgentHandoffStore.ReadStatus.AVAILABLE)
         }
         if (runId <= 0 || task.runId != runId) issues += Issue.RUN_MISMATCH
@@ -135,6 +146,26 @@ object MasterRunAuditReport {
             issues += Issue.RUNNING_TASK_ALL_RESULTS_RECORDED
         }
 
+        val scopedActivity = queue.events.asSequence()
+            .filter { it.taskId == taskId && it.runId == runId }
+            .filter { it.operation in setOf("AGENT_PROGRESS", "AGENT_MESSAGE", "AGENT_TRACE") }
+            .filter { it.actor.startsWith("agent:") }
+            .sortedWith(compareBy<MasterTaskQueueStore.Event> { it.timestamp }.thenBy { it.id })
+            .onEach { event ->
+                if (event.actor.removePrefix("agent:") !in assigned) issues += Issue.UNASSIGNED_ACTIVITY
+            }
+            .takeLast(eventLimit.coerceIn(1, 200))
+            .map { event ->
+                ActivityLine(
+                    agentId = event.actor.removePrefix("agent:"),
+                    operation = event.operation,
+                    status = event.toStatus,
+                    detail = CommunicationLogSanitizer.sanitize(event.detail),
+                    providerLabel = listOf(event.providerId, event.model).filter { it.isNotBlank() }.joinToString(" / "),
+                    timestamp = event.timestamp
+                )
+            }.toList()
+
         val handoffsReadable = handoffs.status == AgentHandoffStore.ReadStatus.AVAILABLE
         if (!handoffsReadable) issues += Issue.HANDOFF_UNAVAILABLE
         val scopedHandoffs = if (handoffsReadable && task.runId == runId) {
@@ -159,6 +190,7 @@ object MasterRunAuditReport {
             taskTitle = task.title,
             assignedAgentIds = assigned,
             agentResults = results,
+            activity = scopedActivity,
             handoffs = scopedHandoffs,
             unresolvedHandoffs = unresolved,
             issues = issues,
