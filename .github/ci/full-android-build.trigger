@@ -20,3 +20,5 @@ Package 46 compile correction: rename native Gemini response parts variable to a
 Package 47 complete: native Gemini thought-part filtering, candidate fallback, and explicit prompt/candidate content-block classification. Run consolidated full CI.
 
 Package 48 full Android CI requested after Gemini blocked-candidate and truncation handling.
+
+Package 49: provider authorization diagnostics for HTTP 401 "User not found", expired/revoked API keys, and HTTP 403 model-access denial. Added regression coverage in ProviderClientNetworkTest.kt. Run consolidated unit tests, Gradle Wrapper Validation, assembleDebug and assembleRelease against the exact final source revision; publish debug APK and release APK artifacts. Do not mark the package complete until reports, build steps, APK artifacts, and source commit provenance are verified.
