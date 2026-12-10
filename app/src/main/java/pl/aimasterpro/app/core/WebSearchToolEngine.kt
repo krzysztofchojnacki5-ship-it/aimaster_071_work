@@ -60,7 +60,8 @@ object WebSearchToolEngine {
     private val searchSignals = listOf(
         "wyszukaj", "znajdź", "znajdz", "sprawdź", "sprawdz", "w internecie",
         "aktualne informacje", "najnowsze informacje", "dzisiaj", "obecnie",
-        "teraz", "cena", "kosztuje", "opinie", "recenzje", "ranking", "źródła", "zrodla"
+        "teraz", "cena", "kosztuje", "opinie", "recenzje", "ranking", "źródła", "zrodla",
+        "podaj", "pokaż", "pokaz", "wymień", "wymien", "lista", "najlepsze", "top ", "przegląd", "przeglad"
     )
     private val questionStart = Regex(
         "(?iu)^(?:co|kto|kim|czym|jaki|jaka|jakie|jakich|jak|dlaczego|gdzie|kiedy|ile|czy|który|która|które|what|who|where|when|why|how|which)\\b"

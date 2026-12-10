@@ -11,6 +11,8 @@ class WebSearchToolEngineTest {
         assertTrue(WebSearchToolEngine.shouldSearch("Co to jest protokół OAuth 2.0?"))
         assertTrue(WebSearchToolEngine.shouldSearch("Wyszukaj aktualne informacje o Open-Meteo"))
         assertTrue(WebSearchToolEngine.shouldSearch("Ile kosztuje Redmi 13C?"))
+        assertTrue(WebSearchToolEngine.shouldSearch("Podaj mi specyfikację Redmi 13C"))
+        assertTrue(WebSearchToolEngine.shouldSearch("Pokaż najnowsze informacje o Open-Meteo"))
     }
 
     @Test fun searchSkipsWeatherCreativeAndLocalCodeTasks() {

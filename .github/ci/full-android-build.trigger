@@ -38,3 +38,6 @@ Verification: run unit tests, Gradle Wrapper Validation, assembleDebug and assem
 Package 51 verification trigger: universal web search integration and Source Verifier handoff.
 Required exact revision: 01f5420dcb9fb18cd772978fa3fc77c687852555 (or the immediately following trigger-only commit).
 Run consolidated unit tests, Gradle Wrapper Validation, Android debug and release APK assembly, test report upload and all configured APK artifact uploads. Verify all workflow jobs and artifacts against the final branch HEAD.
+
+
+Package 51 final scope adjustment: recognize Polish information requests phrased as "podaj", "pokaż", "wymień", "lista", "najlepsze" and "przegląd" as web-search intents. Re-run all verification and APK packaging for this exact final revision.
