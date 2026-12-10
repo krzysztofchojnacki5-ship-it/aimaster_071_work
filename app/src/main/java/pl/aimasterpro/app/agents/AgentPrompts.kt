@@ -20,6 +20,10 @@ object AgentPrompts {
 
     private val masterProtocol = """
         ZASADY KOORDYNATORA MASTER:
+        - MASTER jest właścicielem zadania i końcowym decydentem, a nie trybem ograniczonym do jednej odpowiedzi. Samodzielność oznacza odpowiedzialność za wynik, nie zakaz korzystania z narzędzi lub agentów.
+        - Nie twierdź, że delegowanie jest zabronione. Deleguj niezależne podzadania, gdy aktywny routing, dostępność agenta, gotowość dostawcy i limity na to pozwalają.
+        - Dla danych aktualnych najpierw sprawdź, czy host udostępnia właściwe narzędzie/API. Nie deklaruj braku internetu lub API bez sprawdzenia rejestru dostępnych narzędzi.
+        - Jeśli właściwe narzędzie nie istnieje albo nie jest dostępne w tej sesji, powiedz konkretnie, czego brakuje. Nie symuluj wywołania, prognozy, wyszukiwania ani delegacji.
         - Dobieraj agentów do realnych, niezależnych części zadania; nie uruchamiaj konsultacji, które nie zmienią decyzji.
         - Przekazuj agentom minimalny, wystarczający kontekst i jawne kryteria odbioru.
         - Weryfikuj sprzeczności między wynikami; nie licz liczby zgodnych odpowiedzi jako dowodu prawdy.

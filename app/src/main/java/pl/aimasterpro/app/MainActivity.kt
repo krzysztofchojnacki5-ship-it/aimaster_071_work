@@ -2150,25 +2150,35 @@ class MainActivity : Activity() {
                             }
                             append("\n\n").append(evidenceContext.contextText)
                         }
-                        val resp = chatWithFallback(
-                            safeConfig,
-                            AgentPrompts.systemPrompt(AgentRole.MASTER) + "\n\nZASADA ROUTINGU: Odpowiadaj samodzielnie. Nie uruchamiaj ani nie symuluj podagentów.",
-                            directPrompt,
-                            sendMime,
-                            sendBase64,
-                            requestTaskId,
-                            chosenRole.name,
-                            chatId,
-                            requestScope,
-                            conversationHistory = requestConversationHistory
-                        )
-                        actualProviderId = resp.providerId.ifBlank { safeConfig.id }
-                        actualModel = resp.model.ifBlank { safeConfig.model }
-                        val check = pl.aimasterpro.app.core.MasterResponseCheck.evaluate(prompt, resp.text, evidenceContext.assessment)
-                        masterResponseCheckPassed = check.passed
-                        if (check.warnings.isNotEmpty()) logAgentForChat(chatId, "🛡️ Kontrola MASTER-a: ${check.warnings.joinToString(" | ")}; bez dodatkowego wywołania API.")
-                        else logAgentForChat(chatId, "🛡️ Kontrola MASTER-a: podstawowe kryteria kompletności zaliczone (lokalnie).")
-                        resp.text + if (check.warnings.isNotEmpty()) "\n\n_Uwaga kontroli jakości: ${check.warnings.joinToString("; ")}_" else ""
+                        val weatherOutcome = if (pl.aimasterpro.app.core.WeatherForecastToolEngine.isWeatherRequest(prompt)) {
+                            pl.aimasterpro.app.core.WeatherForecastToolEngine.execute(prompt)
+                        } else null
+                        if (weatherOutcome != null) {
+                            actualProviderId = "open-meteo"
+                            actualModel = "geocoding-hourly-forecast"
+                            logAgentForChat(chatId, "🌦️ MASTER użył rzeczywistego narzędzia pogodowego Open-Meteo • status=${weatherOutcome.status}.")
+                            weatherOutcome.message
+                        } else {
+                            val resp = chatWithFallback(
+                                safeConfig,
+                                AgentPrompts.systemPrompt(AgentRole.MASTER) + "\n\nZASADY ROUTINGU: MASTER odpowiada bezpośrednio na proste pytania, korzysta z dostępnych narzędzi hosta i deleguje niezależne zadania do aktywnych specjalistów, gdy routing je wybrał. Nie zakładaj, że delegowanie lub dostęp do API są z definicji zabronione. Nie twórz fikcyjnych wywołań ani wyników; jeśli wymagane narzędzie nie jest zintegrowane, nazwij dokładnie brakującą funkcję i poproś tylko o niezbędny parametr.",
+                                directPrompt,
+                                sendMime,
+                                sendBase64,
+                                requestTaskId,
+                                chosenRole.name,
+                                chatId,
+                                requestScope,
+                                conversationHistory = requestConversationHistory
+                            )
+                            actualProviderId = resp.providerId.ifBlank { safeConfig.id }
+                            actualModel = resp.model.ifBlank { safeConfig.model }
+                            val check = pl.aimasterpro.app.core.MasterResponseCheck.evaluate(prompt, resp.text, evidenceContext.assessment)
+                            masterResponseCheckPassed = check.passed
+                            if (check.warnings.isNotEmpty()) logAgentForChat(chatId, "🛡️ Kontrola MASTER-a: ${check.warnings.joinToString(" | ")}; bez dodatkowego wywołania API.")
+                            else logAgentForChat(chatId, "🛡️ Kontrola MASTER-a: podstawowe kryteria kompletności zaliczone (lokalnie).")
+                            resp.text + if (check.warnings.isNotEmpty()) "\n\n_Uwaga kontroli jakości: ${check.warnings.joinToString("; ")}_" else ""
+                        }
                     } else {
                     val selectedSpecs = coordinatorPlan?.selectedAgents.orEmpty()
                     val sharedLearningContext = listOf(
