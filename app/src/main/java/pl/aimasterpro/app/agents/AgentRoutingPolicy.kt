@@ -62,6 +62,16 @@ object AgentRoutingPolicy {
             return masterOnly("Aktualną prognozę pobiera bezpośrednio narzędzie pogodowe hosta.")
         }
         val incident = incidentSignals.any(text::contains)
+        val researchIntent = listOf(
+            "wyszukaj", "znajdź", "znajdz", "sprawdź", "sprawdz", "źródła", "zrodla",
+            "zweryfikuj źródła", "zweryfikuj zrodla", "aktualne informacje", "najnowsze informacje"
+        ).any(text::contains)
+        if (researchIntent && !explicitTeam) {
+            val verifier = catalog.firstOrNull { it.id == "source-verifier" }
+            if (verifier != null) {
+                return Decision(Mode.ONE_SPECIALIST, listOf(verifier), "Weryfikacja informacji i źródeł przez Source Verifier; MASTER zachowuje odpowiedzialność za syntezę.")
+            }
+        }
         // An attachment alone is not a reason to wake specialists; MASTER can inspect it.
         val actionable = actionSignals.any(text::contains) || incident
         if (!actionable && !explicitTeam) {

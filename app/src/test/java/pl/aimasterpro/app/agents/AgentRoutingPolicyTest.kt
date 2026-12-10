@@ -11,6 +11,12 @@ class AgentRoutingPolicyTest {
         assertTrue(result.agents.isEmpty())
     }
 
+    @Test fun explicitWebResearchUsesSourceVerifier() {
+        val result = AgentRoutingPolicy.route("Wyszukaj aktualne informacje i zweryfikuj źródła dotyczące Open-Meteo")
+        assertEquals(AgentRoutingPolicy.Mode.ONE_SPECIALIST, result.mode)
+        assertEquals(listOf("source-verifier"), result.agents.map { it.id })
+    }
+
     @Test fun casualGreetingDoesNotStartAgents() {
         val result = AgentRoutingPolicy.route("Hej, jak leci?")
         assertEquals(AgentRoutingPolicy.Mode.MASTER_ONLY, result.mode)

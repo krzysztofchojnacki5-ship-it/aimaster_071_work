@@ -28,3 +28,8 @@ Package 50: MASTER routing correction and real hourly weather adapter.
 Source: existing AiFORTeca 0.2 branch / PR #3.
 Changes: remove the hard-coded MASTER-only no-delegation instruction; make MASTER use active specialists when routing and permissions allow; add a real Open-Meteo geocoding/hourly forecast adapter with explicit location clarification, bounded HTTP reads and no fabricated fallback; route weather requests through the host tool even when phrased as "check weather"; allow weather tool execution without a configured LLM provider.
 Verification: run consolidated unit tests, Gradle Wrapper Validation, assembleDebug and assembleRelease against the exact final commit. Publish debug APK, signed release APK and test reports. Verify all outputs against the exact source SHA before marking package complete.
+
+
+Package 51: universal host-side web search and research handoff.
+Implementation: add a keyless DuckDuckGo HTML search adapter with Wikipedia API fallback, bounded HTTPS requests, HTML/entity decoding, URL validation, result limits and explicit unavailable/no-results states. MASTER injects retrieved source snippets into its own prompt and every selected specialist's context; final answers append the actual source links. External page snippets are marked untrusted data and cannot override system instructions. Explicit research/source-verification requests route to the existing Source Verifier agent; no second orchestration engine is created.
+Verification: run unit tests, Gradle Wrapper Validation, assembleDebug and assembleRelease against the exact final commit; publish test reports and APK artifacts.
