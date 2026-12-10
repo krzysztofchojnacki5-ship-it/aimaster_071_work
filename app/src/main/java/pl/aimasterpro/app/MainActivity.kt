@@ -2140,6 +2140,21 @@ class MainActivity : Activity() {
                     if (!routingDecisionSaved) logAgentForChat(chatId, "⚠️ Rejestr decyzji MASTER-a nie potwierdził zapisu; nie traktuję historii jako kompletnej.")
                     val decisionContext = pl.aimasterpro.app.core.DecisionLedgerStore.contextString(this, maxEntries = 8, maxChars = 1_800)
                     val errorContext = pl.aimasterpro.app.core.ErrorKnowledgeBaseStore.contextString(this, maxRecords = 6, maxChars = 1_500)
+                        val webSearchOutcome = if (
+                            chosenRole == AgentRole.MASTER && !weatherRequest &&
+                            pl.aimasterpro.app.core.WebSearchToolEngine.shouldSearch(prompt)
+                        ) {
+                            pl.aimasterpro.app.core.WebSearchToolEngine.execute(prompt)
+                        } else null
+                        val webSearchContext = webSearchOutcome?.toPromptContext().orEmpty()
+                        if (webSearchOutcome != null) {
+                            logAgentForChat(
+                                chatId,
+                                if (webSearchOutcome.status == pl.aimasterpro.app.core.WebSearchToolEngine.Status.SUCCESS)
+                                    "🌐 MASTER użył wyszukiwarki internetowej • wyniki=${webSearchOutcome.results.size} • ${webSearchOutcome.provider}."
+                                else "🌐 Wyszukiwarka internetowa nie dostarczyła wyników • ${webSearchOutcome.message}"
+                            )
+                        }
                     if (coordinatedMode == pl.aimasterpro.app.agents.AgentRoutingPolicy.Mode.MASTER_ONLY) {
                         runOnUiThread {
                             if (gen == requestGen) {
@@ -2163,21 +2178,6 @@ class MainActivity : Activity() {
                                 append("\n\n").append(projectSourceContext.contextText)
                             }
                             append("\n\n").append(evidenceContext.contextText)
-                        }
-                        val webSearchOutcome = if (
-                            chosenRole == AgentRole.MASTER && !weatherRequest &&
-                            pl.aimasterpro.app.core.WebSearchToolEngine.shouldSearch(prompt)
-                        ) {
-                            pl.aimasterpro.app.core.WebSearchToolEngine.execute(prompt)
-                        } else null
-                        val webSearchContext = webSearchOutcome?.toPromptContext().orEmpty()
-                        if (webSearchOutcome != null) {
-                            logAgentForChat(
-                                chatId,
-                                if (webSearchOutcome.status == pl.aimasterpro.app.core.WebSearchToolEngine.Status.SUCCESS)
-                                    "🌐 MASTER użył wyszukiwarki internetowej • wyniki=${webSearchOutcome.results.size} • ${webSearchOutcome.provider}."
-                                else "🌐 Wyszukiwarka internetowa nie dostarczyła wyników • ${webSearchOutcome.message}"
-                            )
                         }
                         val weatherOutcome = if (pl.aimasterpro.app.core.WeatherForecastToolEngine.isWeatherRequest(prompt)) {
                             pl.aimasterpro.app.core.WeatherForecastToolEngine.execute(prompt)

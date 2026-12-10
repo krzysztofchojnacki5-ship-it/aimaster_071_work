@@ -130,7 +130,7 @@ object WebSearchToolEngine {
     }
 
     internal fun normalizeResultUrl(raw: String): String? {
-        val decoded = decodeHtml(raw.trim())
+        val decoded = decodeHtml(raw.trim()).let { if (it.startsWith("//")) "https:$it" else it }
         val candidate = runCatching {
             val uri = java.net.URI(decoded)
             if (uri.host?.contains("duckduckgo.com", ignoreCase = true) == true && uri.rawQuery != null) {
