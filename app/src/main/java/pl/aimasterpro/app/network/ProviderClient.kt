@@ -71,12 +71,31 @@ internal object ProviderHttpDiagnostics {
     fun safeFailureDetail(raw: String, maxLength: Int = 500): String =
         CommunicationLogSanitizer.sanitize(raw).take(maxLength.coerceIn(0, 2500))
 
-    fun httpFailureHint(code: Int, category: String): String = when (code) {
-        400 -> "HTTP 400: dostawca odrzucił żądanie. Sprawdź ID modelu, endpoint i format payloadu; wymagane pola zależą od dostawcy."
-        401 -> "HTTP 401: dostawca odrzucił autoryzację. Sprawdź klucz API, jego uprawnienia i wymagany typ nagłówka."
-        403 -> "HTTP 403: klucz został rozpoznany, ale dostawca odmawia dostępu. Sprawdź uprawnienia i dostęp do modelu."
-        404 -> "HTTP 404: nie znaleziono endpointu lub modelu. Sprawdź Base URL i identyfikator modelu."
-        else -> "Dostawca zwrócił HTTP $code ($category)."
+    fun httpFailureHint(code: Int, category: String, responseBody: String = ""): String {
+        val detail = responseBody.lowercase(java.util.Locale.ROOT)
+        return when (code) {
+            400 -> "HTTP 400: dostawca odrzucił żądanie. Sprawdź ID modelu, endpoint i format payloadu; wymagane pola zależą od dostawcy."
+            401 -> when {
+                "user not found" in detail || "user_not_found" in detail ->
+                    "HTTP 401 / User not found: dostawca nie rozpoznaje konta powiązanego z kluczem. Sprawdź, czy klucz API pochodzi od tego dostawcy i czy Base URL wskazuje właściwy endpoint. Zmiana ID modelu nie naprawi niezgodnego konta lub klucza."
+                "expired" in detail || "revoked" in detail || "deactivated" in detail ->
+                    "HTTP 401: klucz API wygasł, został cofnięty lub dezaktywowany. Wygeneruj nowy klucz w panelu właściwego dostawcy i zaktualizuj zapisane poświadczenie."
+                "invalid api key" in detail || "incorrect api key" in detail || "invalid token" in detail || "unauthorized" in detail ->
+                    "HTTP 401: klucz API jest nieprawidłowy lub nie został zaakceptowany. Sprawdź dostawcę, Base URL, pełną wartość klucza i wymagany typ nagłówka."
+                else ->
+                    "HTTP 401: dostawca odrzucił autoryzację. Sprawdź klucz API, jego uprawnienia, konto i wymagany typ nagłówka."
+            }
+            403 -> when {
+                "model" in detail && ("access" in detail || "permission" in detail || "not allowed" in detail) ->
+                    "HTTP 403: konto lub klucz nie ma uprawnień do tego modelu. Sprawdź dostęp modelu w panelu dostawcy albo wybierz model udostępniony temu kontu."
+                "account" in detail && ("disabled" in detail || "suspended" in detail) ->
+                    "HTTP 403: dostawca zgłasza zablokowane lub zawieszone konto. Sprawdź stan konta u dostawcy."
+                else ->
+                    "HTTP 403: klucz został rozpoznany, ale dostawca odmawia dostępu. Sprawdź uprawnienia konta i dostęp do modelu."
+            }
+            404 -> "HTTP 404: nie znaleziono endpointu lub modelu. Sprawdź Base URL i identyfikator modelu."
+            else -> "Dostawca zwrócił HTTP $code ($category)."
+        }
     }
 }
 /** Synchronous transport with strict error classification, retry, and token usage extraction. */
@@ -261,7 +280,7 @@ class ProviderClient(
                 }
                 val ambiguousServerOutcome = method.equals("POST", true) && (code == 408 || code in 500..599)
                 val safeBody = ProviderHttpDiagnostics.redactErrorBody(text, apiKey)
-                val diagnostic = ProviderHttpDiagnostics.httpFailureHint(code, category)
+                val diagnostic = ProviderHttpDiagnostics.httpFailureHint(code, category, safeBody)
                 throw ProviderException(
                     code, "$diagnostic ${safeBody.take(200)}".trim(),
                     safeBody, category = category, phase = phase,
