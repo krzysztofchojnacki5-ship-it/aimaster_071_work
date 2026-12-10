@@ -33,3 +33,8 @@ Verification: run consolidated unit tests, Gradle Wrapper Validation, assembleDe
 Package 51: universal host-side web search and research handoff.
 Implementation: add a keyless DuckDuckGo HTML search adapter with Wikipedia API fallback, bounded HTTPS requests, HTML/entity decoding, URL validation, result limits and explicit unavailable/no-results states. MASTER injects retrieved source snippets into its own prompt and every selected specialist's context; final answers append the actual source links. External page snippets are marked untrusted data and cannot override system instructions. Explicit research/source-verification requests route to the existing Source Verifier agent; no second orchestration engine is created.
 Verification: run unit tests, Gradle Wrapper Validation, assembleDebug and assembleRelease against the exact final commit; publish test reports and APK artifacts.
+
+
+Package 51 verification trigger: universal web search integration and Source Verifier handoff.
+Required exact revision: 01f5420dcb9fb18cd772978fa3fc77c687852555 (or the immediately following trigger-only commit).
+Run consolidated unit tests, Gradle Wrapper Validation, Android debug and release APK assembly, test report upload and all configured APK artifact uploads. Verify all workflow jobs and artifacts against the final branch HEAD.
