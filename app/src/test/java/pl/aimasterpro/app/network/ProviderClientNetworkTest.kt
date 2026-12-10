@@ -156,6 +156,31 @@ class ProviderClientNetworkTest {
     }
 
     @Test
+    fun http401UserNotFoundExplainsProviderAccountAndEndpointMismatch() {
+        val userNotFound = ProviderHttpDiagnostics.httpFailureHint(
+            401, "AUTH_UNAUTHORIZED", """{"error":{"message":"User not found.","code":401}}"""
+        )
+        assertTrue(userNotFound.contains("User not found"))
+        assertTrue(userNotFound.contains("klucz API pochodzi od tego dostawcy"))
+        assertTrue(userNotFound.contains("Base URL"))
+        assertTrue(userNotFound.contains("Zmiana ID modelu nie naprawi"))
+
+        val expiredKey = ProviderHttpDiagnostics.httpFailureHint(
+            401, "AUTH_UNAUTHORIZED", """{"error":"API key expired"}"""
+        )
+        assertTrue(expiredKey.contains("wygasł"))
+        assertTrue(expiredKey.contains("Wygeneruj nowy klucz"))
+
+        val modelAccess = ProviderHttpDiagnostics.httpFailureHint(
+            403, "FORBIDDEN", """{"error":"model access not allowed"}"""
+        )
+        assertTrue(modelAccess.contains("uprawnień do tego modelu"))
+
+        val generic = ProviderHttpDiagnostics.httpFailureHint(401, "AUTH_UNAUTHORIZED")
+        assertTrue(generic.contains("Sprawdź klucz API"))
+    }
+
+    @Test
     fun rejectsCleartextLanEndpointsAndApiKeysBeforeOpeningConnection() {
         val lan = config("http://192.168.1.50:11434/v1")
         try {
