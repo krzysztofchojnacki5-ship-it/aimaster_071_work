@@ -1933,7 +1933,9 @@ class MainActivity : Activity() {
     }
 
     private fun sendChatMessage(input: EditText) {
-        if (!agentAssignmentsHealthy) {
+        val weatherIntentBeforeRouting = selectedAgent == AgentRole.MASTER &&
+            pl.aimasterpro.app.core.WeatherForecastToolEngine.isWeatherRequest(input.text.toString())
+        if (!agentAssignmentsHealthy && !weatherIntentBeforeRouting) {
             toast("Wysyłanie zablokowane: przypisania agentów nie zostały bezpiecznie uzgodnione. Otwórz MODELE i wykonaj pełny import/uzgodnienie konfiguracji.")
             return
         }
@@ -1944,10 +1946,21 @@ class MainActivity : Activity() {
         if (prompt.isBlank() && attachedName.isBlank()) { toast("Wpisz wiadomość lub dodaj plik."); return }
         val chosenRole = selectedAgent
         val masterProviderId = resolvedMasterProviderId().orEmpty()
+        val weatherRequest = chosenRole == AgentRole.MASTER && pl.aimasterpro.app.core.WeatherForecastToolEngine.isWeatherRequest(prompt)
         val config = if (chosenRole == AgentRole.MASTER) loadProvider(masterProviderId)
             else loadProvider(agentProviders[chosenRole.name] ?: masterProviderId)
-        if (!providerReady(config)) { toast("Skonfiguruj adres, model i klucz API (lokalny Ollama nie wymaga klucza)."); return }
-        val safeConfig = config!!
+        val safeConfig = config?.takeIf { providerReady(it) } ?: if (weatherRequest) {
+            ProviderConfig(
+                id = "open-meteo",
+                name = "Open-Meteo",
+                kind = ProviderKind.OPENAI_COMPATIBLE,
+                baseUrl = "https://api.open-meteo.com",
+                model = "hourly-forecast"
+            )
+        } else {
+            toast("Skonfiguruj adres, model i klucz API (lokalny Ollama nie wymaga klucza).")
+            return
+        }
 
         val shownPrompt = if (attachedName.isNotBlank()) "${input.text.toString().trim()}\n\n📎 Załącznik: $attachedName".trim() else input.text.toString().trim()
         messages.add("user" to shownPrompt)

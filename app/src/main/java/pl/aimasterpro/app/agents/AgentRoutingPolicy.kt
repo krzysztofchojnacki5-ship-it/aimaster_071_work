@@ -54,6 +54,13 @@ object AgentRoutingPolicy {
         if (text.isBlank()) return masterOnly("Pusta wiadomość")
 
         val explicitTeam = explicitTeamSignals.any(text::contains)
+        // Weather is executed by the host's Open-Meteo adapter, not by an LLM specialist.
+        // Keep it on MASTER even when the user phrases the request as an action ("sprawdź pogodę").
+        val weatherRequest = listOf("pogod", "temperatur", "opad", "deszcz", "wiatr", "weather", "forecast")
+            .any(text::contains)
+        if (weatherRequest && !explicitTeam) {
+            return masterOnly("Aktualną prognozę pobiera bezpośrednio narzędzie pogodowe hosta.")
+        }
         val incident = incidentSignals.any(text::contains)
         // An attachment alone is not a reason to wake specialists; MASTER can inspect it.
         val actionable = actionSignals.any(text::contains) || incident

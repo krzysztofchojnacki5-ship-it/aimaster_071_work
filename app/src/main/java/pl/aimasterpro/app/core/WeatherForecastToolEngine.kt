@@ -32,13 +32,15 @@ object WeatherForecastToolEngine {
     fun isWeatherRequest(prompt: String): Boolean = prompt.isNotBlank() && weatherSignal.containsMatchIn(prompt)
 
     internal fun extractLocation(prompt: String): String? {
-        val raw = locationPattern.find(prompt)?.groupValues?.getOrNull(1)
-            ?: capitalizedPlacePattern.find(prompt)?.groupValues?.getOrNull(1)
-            ?: return null
-        val candidate = raw.trim().split(Regex("(?iu)\\s+(?:od|mi[eę]dzy|miedzy|na|jutro|dzisiaj|dziś|w godzinach|o godzinie)\\b"))
-            .firstOrNull().orEmpty().trim().trim(',', '.', ';', ':')
-        if (candidate.isBlank() || candidate.lowercase(Locale.ROOT) in nonPlaceWords) return null
-        return candidate.takeIf { it.length in 2..60 && it.any(Char::isLetter) }
+        val candidates = locationPattern.findAll(prompt).mapNotNull { it.groupValues.getOrNull(1) }.toList() +
+            listOfNotNull(capitalizedPlacePattern.find(prompt)?.groupValues?.getOrNull(1))
+        return candidates.asSequence().map { raw ->
+            raw.trim().split(Regex("(?iu)\\s+(?:od|mi[eę]dzy|miedzy|na|jutro|dzisiaj|dziś|w godzinach|o godzinie)\\b"))
+                .firstOrNull().orEmpty().trim().trim(',', '.', ';', ':')
+        }.firstOrNull { candidate ->
+            candidate.isNotBlank() && candidate.lowercase(Locale.ROOT) !in nonPlaceWords &&
+                candidate.length in 2..60 && candidate.any(Char::isLetter)
+        }
     }
 
     internal fun parseHourRange(prompt: String): Pair<Int, Int>? {
@@ -63,16 +65,23 @@ object WeatherForecastToolEngine {
             val times = forecast.getJSONObject("hourly").getJSONArray("time")
             val hourly = forecast.getJSONObject("hourly")
             val range = parseHourRange(prompt)
+            val tomorrowOnly = Regex("(?iu)\\bjutro\\b").containsMatchIn(prompt)
+            val todayOnly = Regex("(?iu)\\b(?:dzisiaj|dziś|dzis)\\b").containsMatchIn(prompt)
             val selectedIndices = if (range == null) {
                 (0 until times.length()).asSequence().filter { index ->
-                    runCatching { LocalDateTime.parse(times.getString(index)) }.getOrNull()?.isAfter(now.minusMinutes(1)) == true
+                    val dateTime = runCatching { LocalDateTime.parse(times.getString(index)) }.getOrNull() ?: return@filter false
+                    !dateTime.isBefore(now.minusMinutes(1)) &&
+                        (!tomorrowOnly || dateTime.toLocalDate().isAfter(now.toLocalDate())) &&
+                        (!todayOnly || dateTime.toLocalDate() == now.toLocalDate())
                 }.take(6).toList()
             } else {
                 val (startHour, endHour) = range
                 val startIndex = (0 until times.length()).asSequence().firstOrNull { index ->
                     val dateTime = runCatching { LocalDateTime.parse(times.getString(index)) }.getOrNull() ?: return@firstOrNull false
-                    dateTime.hour == startHour && dateTime.minute == 0 && !dateTime.isBefore(now)
-                } ?: return Outcome(Status.FAILED, "Nie ma już dostępnej przyszłej prognozy dla wskazanego przedziału w najbliższych dniach.")
+                    dateTime.hour == startHour && dateTime.minute == 0 && !dateTime.isBefore(now) &&
+                        (!tomorrowOnly || dateTime.toLocalDate().isAfter(now.toLocalDate())) &&
+                        (!todayOnly || dateTime.toLocalDate() == now.toLocalDate())
+                } ?: return Outcome(Status.FAILED, "Nie ma dostępnej prognozy dla wskazanego przedziału i daty w najbliższych dniach.")
                 val start = LocalDateTime.parse(times.getString(startIndex))
                 val endDate = if (endHour > startHour) start.toLocalDate() else start.toLocalDate().plusDays(1)
                 val end = if (endHour == 24) endDate.plusDays(1).atStartOfDay() else endDate.atTime(endHour, 0)

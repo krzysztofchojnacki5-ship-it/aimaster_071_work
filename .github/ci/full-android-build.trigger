@@ -22,3 +22,9 @@ Package 47 complete: native Gemini thought-part filtering, candidate fallback, a
 Package 48 full Android CI requested after Gemini blocked-candidate and truncation handling.
 
 Package 49: provider authorization diagnostics for HTTP 401 "User not found", expired/revoked API keys, and HTTP 403 model-access denial. Added regression coverage in ProviderClientNetworkTest.kt. Run consolidated unit tests, Gradle Wrapper Validation, assembleDebug and assembleRelease against the exact final source revision; publish debug APK and release APK artifacts. Do not mark the package complete until reports, build steps, APK artifacts, and source commit provenance are verified.
+
+
+Package 50: MASTER routing correction and real hourly weather adapter.
+Source: existing AiFORTeca 0.2 branch / PR #3.
+Changes: remove the hard-coded MASTER-only no-delegation instruction; make MASTER use active specialists when routing and permissions allow; add a real Open-Meteo geocoding/hourly forecast adapter with explicit location clarification, bounded HTTP reads and no fabricated fallback; route weather requests through the host tool even when phrased as "check weather"; allow weather tool execution without a configured LLM provider.
+Verification: run consolidated unit tests, Gradle Wrapper Validation, assembleDebug and assembleRelease against the exact final commit. Publish debug APK, signed release APK and test reports. Verify all outputs against the exact source SHA before marking package complete.
