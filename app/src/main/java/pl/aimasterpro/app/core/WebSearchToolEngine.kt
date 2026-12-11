@@ -200,9 +200,16 @@ object WebSearchToolEngine {
     }
 
     private fun cleanHtml(value: String): String =
-        decodeHtml(value.replace(Regex("(?is)<script\\b.*?</script>|<style\\b.*?</style>"), " ")
-            .replace(Regex("(?s)<[^>]+>"), " "))
-            .replace(Regex("\\s+"), " ").trim()
+        decodeHtml(
+            value.replace(Regex("(?is)<script\\b.*?</script>|<style\\b.*?</style>"), " ")
+                // Preserve word boundaries for block elements, but do not insert spaces
+                // around inline formatting tags (for example: </b>.).
+                .replace(Regex("(?is)<(?:br\\b[^>]*|/\\s*(?:div|p|li|h[1-6])\\s*)>"), " ")
+                .replace(Regex("(?s)<[^>]+>"), "")
+        )
+            .replace(Regex("\\s+([,.;:!?])"), "$1")
+            .replace(Regex("\\s+"), " ")
+            .trim()
 
     private fun decodeHtml(value: String): String {
         var result = value
