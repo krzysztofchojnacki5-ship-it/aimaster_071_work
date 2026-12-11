@@ -41,3 +41,5 @@ Run consolidated unit tests, Gradle Wrapper Validation, Android debug and releas
 
 
 Package 51 final scope adjustment: recognize Polish information requests phrased as "podaj", "pokaż", "wymień", "lista", "najlepsze" and "przegląd" as web-search intents. Re-run all verification and APK packaging for this exact final revision.
+
+Package 51 follow-up: correct DuckDuckGo snippet HTML cleanup so inline tags do not introduce whitespace before punctuation; preserve block-element word boundaries. Run full unit tests, Gradle Wrapper Validation, assembleDebug and assembleRelease; upload test reports, debug APK, release APK and source archive. Verify all outputs against the exact final source commit.
