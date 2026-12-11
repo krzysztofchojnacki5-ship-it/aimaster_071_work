@@ -5,6 +5,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AgentRoutingPolicyTest {
+    @Test fun weatherRequestUsesHostToolInsteadOfWakingAnAgent() {
+        val result = AgentRoutingPolicy.route("Sprawdź pogodę w Witnicy między 5:00 a 6:00")
+        assertEquals(AgentRoutingPolicy.Mode.MASTER_ONLY, result.mode)
+        assertTrue(result.agents.isEmpty())
+    }
+
+    @Test fun explicitWebResearchUsesSourceVerifier() {
+        val result = AgentRoutingPolicy.route("Wyszukaj aktualne informacje i zweryfikuj źródła dotyczące Open-Meteo")
+        assertEquals(AgentRoutingPolicy.Mode.ONE_SPECIALIST, result.mode)
+        assertEquals(listOf("source-verifier"), result.agents.map { it.id })
+    }
+
     @Test fun casualGreetingDoesNotStartAgents() {
         val result = AgentRoutingPolicy.route("Hej, jak leci?")
         assertEquals(AgentRoutingPolicy.Mode.MASTER_ONLY, result.mode)
@@ -38,6 +50,22 @@ class AgentRoutingPolicyTest {
         val enabled = AgentCatalog.all.filterNot { it.id == "mobile-engineer" }
         val result = AgentRoutingPolicy.route("Sprawdź aplikację Android i popraw błąd", catalog = enabled)
         assertTrue(result.agents.none { it.id == "mobile-engineer" })
+    }
+
+    @Test fun enabledCustomAgentCanBeSelectedByTheSameRouterAsBuiltInAgents() {
+        val custom = AgentSpec(
+            id = "custom-security-auditor",
+            name = "Własny audytor bezpieczeństwa",
+            category = "Jakość, bezpieczeństwo i zgodność",
+            responsibility = "Audytuje bezpieczeństwo aplikacji.",
+            keywords = listOf("bezpieczeństwo", "klucz api", "sekret")
+        )
+        val result = AgentRoutingPolicy.route(
+            "Sprawdź bezpieczeństwo i klucze API w aplikacji",
+            catalog = listOf(custom)
+        )
+        assertEquals(AgentRoutingPolicy.Mode.ONE_SPECIALIST, result.mode)
+        assertEquals(custom.id, result.agents.single().id)
     }
 
     @Test fun explicitTeamFallsBackWhenTooFewAgentsAreEnabled() {
